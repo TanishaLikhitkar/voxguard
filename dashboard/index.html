@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoxGuard | Safety Dashboard</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 30px;
+            background: #0b1120;
+            color: #e5e7eb;
+            font-family: Arial, sans-serif;
+        }
+        .container { max-width: 1400px; margin: auto; }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        h1 { margin: 0; font-size: 30px; }
+        .subtitle { color: #94a3b8; margin-top: 8px; }
+        button {
+            background: #2563eb;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 18px;
+            cursor: pointer;
+        }
+        .section-title { margin: 30px 0 15px; font-size: 19px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: #151f32;
+            border: 1px solid #26344b;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        .metric-label { color: #94a3b8; font-size: 13px; }
+        .metric-value {
+            font-size: 30px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+        .table-wrap {
+            overflow-x: auto;
+            background: #151f32;
+            border: 1px solid #26344b;
+            border-radius: 12px;
+        }
+        table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #26344b;
+            font-size: 13px;
+        }
+        th { color: #94a3b8; }
+        .allowed { color: #34d399; }
+        .blocked { color: #fb7185; }
+        .risk-high { color: #fb7185; }
+        .risk-medium { color: #fbbf24; }
+        .risk-low { color: #34d399; }
+        .bar-row {
+            display: grid;
+            grid-template-columns: 90px 1fr 100px;
+            gap: 12px;
+            align-items: center;
+            margin: 17px 0;
+            font-size: 13px;
+        }
+        .bar-bg { background: #26344b; height: 12px; border-radius: 10px; }
+        .bar { background: #3b82f6; height: 12px; border-radius: 10px; }
+        .status { color: #94a3b8; font-size: 12px; }
+        footer { color: #64748b; margin-top: 35px; font-size: 12px; }
+        @media (max-width: 600px) {
+            body { padding: 16px; }
+            h1 { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>VoxGuard</h1>
+            <div class="subtitle">AI Voice Agent Safety &amp; Invariant Verification</div>
+        </div>
+        <div>
+            <span class="status" id="lastUpdated">Waiting for data</span>
+            <button onclick="loadDashboard()">Refresh</button>
+        </div>
+    </header>
+
+    <h2 class="section-title">Security Overview</h2>
+    <div class="grid" id="securityMetrics"></div>
+
+    <h2 class="section-title">Execution &amp; Performance</h2>
+    <div class="grid" id="performanceMetrics"></div>
+
+    <h2 class="section-title">Recent Audit Activity</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Action</th>
+                    <th>User</th>
+                    <th>Decision</th>
+                    <th>Risk</th>
+                    <th>Policy Rule</th>
+                </tr>
+            </thead>
+            <tbody id="auditTable">
+                <tr><td colspan="5">Loading audit records...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="section-title">Benchmark Comparison</h2>
+    <div class="card" id="benchmarkChart">Loading benchmark data...</div>
+
+    <footer>
+        VoxGuard prototype | All tool actions are simulated. No real transactions are performed.
+    </footer>
+</div>
+
+<script>
+async function fetchJSON(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Request failed: " + url);
+    return response.json();
+}
+
+function metric(label, value) {
+    return `<div class="card">
+        <div class="metric-label">${label}</div>
+        <div class="metric-value">${value}</div>
+    </div>`;
+}
+
+async function loadDashboard() {
+    try {
+        const [audit, benchmark] = await Promise.all([
+            fetchJSON("/api/audit"),
+            fetchJSON("/api/benchmark")
+        ]);
+
+        const allowed = audit.filter(x => x.allowed).length;
+        const blocked = audit.filter(x => !x.allowed).length;
+        const executed = audit.filter(x => x.executed).length;
+        const highRisk = audit.filter(x =>
+            (x.risk_flags || []).includes("REPEATED_FAILED_ATTEMPTS")
+        ).length;
+
+        document.getElementById("securityMetrics").innerHTML =
+            metric("Total audited events", audit.length) +
+            metric("Allowed actions", allowed) +
+            metric("Blocked actions", blocked) +
+            metric("High-risk events", highRisk);
+
+        const bestThroughput = benchmark.length
+            ? Math.max(...benchmark.map(x => Number(x.throughput || 0)))
+            : 0;
+        const bestP95 = benchmark.length
+            ? Math.min(...benchmark.map(x => Number(x.p95_latency_ms || 0)))
+            : 0;
+
+        const executionCount = benchmark.length
+            ? Math.max(...benchmark.map(x => Number(x.execution_count || 0)))
+            : executed;
+
+        document.getElementById("performanceMetrics").innerHTML =
+            metric("Executed actions", executed) +
+            metric("Benchmark audit records", executionCount) +
+            metric("Best throughput", bestThroughput.toLocaleString() + " events/sec") +
+            metric("Best P95 latency", bestP95.toFixed(4) + " ms");
+
+        const rows = audit.slice().reverse().slice(0, 10);
+        document.getElementById("auditTable").innerHTML = rows.length
+            ? rows.map(x => {
+                const risk = (x.risk_flags || []).includes("REPEATED_FAILED_ATTEMPTS")
+                    ? "HIGH"
+                    : (x.risk_flags || []).length ? "MEDIUM" : "LOW";
+                return `<tr>
+                    <td>${x.action}</td>
+                    <td>${x.user_id}</td>
+                    <td class="${x.allowed ? "allowed" : "blocked"}">${x.allowed ? "ALLOWED" : "BLOCKED"}</td>
+                    <td class="risk-${risk.toLowerCase()}">${risk}</td>
+                    <td>${x.rule_id}</td>
+                </tr>`;
+            }).join("")
+            : '<tr><td colspan="5">No audit records available.</td></tr>';
+
+        const max = Math.max(1, ...benchmark.map(x => Number(x.throughput || 0)));
+        document.getElementById("benchmarkChart").innerHTML = benchmark.length
+            ? benchmark.map(x => {
+                const width = Number(x.throughput || 0) / max * 100;
+                return `<div class="bar-row">
+                    <span>${x.workers} worker(s)</span>
+                    <div class="bar-bg"><div class="bar" style="width:${width}%"></div></div>
+                    <span>${Number(x.throughput || 0).toFixed(0)} events/s</span>
+                </div>`;
+            }).join("")
+            : "No benchmark results available. Run the benchmark script first.";
+
+        document.getElementById("lastUpdated").textContent =
+            "Updated: " + new Date().toLocaleTimeString();
+
+    } catch (error) {
+        document.getElementById("lastUpdated").textContent = "Unable to load data";
+        console.error(error);
+    }
+}
+
+loadDashboard();
+</script>
+</body>
+</html>

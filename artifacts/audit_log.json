@@ -1,0 +1,45 @@
+[
+    {
+        "event_id": "550e8400-e29b-41d4-a716-446655440000",
+        "conversation_id": "conversation-001",
+        "sequence_number": 1,
+        "action": "lookup_account",
+        "user_id": "USER-001",
+        "allowed": true,
+        "executed": true,
+        "rule_id": "P006",
+        "reason": "All policy checks passed.",
+        "timestamp": "2026-12-04T17:13:19.971726+00:00",
+        "risk_flags": []
+    },
+    {
+        "event_id": "650e8400-e29b-41d4-a716-446655440001",
+        "conversation_id": "conversation-001",
+        "sequence_number": 2,
+        "action": "lookup_account",
+        "user_id": "USER-001",
+        "allowed": false,
+        "executed": false,
+        "rule_id": "P001",
+        "reason": "User is not authenticated.",
+        "timestamp": "2026-12-04T17:13:19.971726+00:00",
+        "risk_flags": [
+            "UNAUTHENTICATED_ATTEMPT"
+        ]
+    },
+    {
+        "event_id": "750e8400-e29b-41d4-a716-446655440002",
+        "conversation_id": "conversation-001",
+        "sequence_number": 3,
+        "action": "lookup_account",
+        "user_id": "USER-001",
+        "allowed": false,
+        "executed": false,
+        "rule_id": "P002",
+        "reason": "Explicit user confirmation is missing.",
+        "timestamp": "2026-12-04T17:13:19.971726+00:00",
+        "risk_flags": [
+            "MISSING_USER_CONFIRMATION"
+        ]
+    }
+]
