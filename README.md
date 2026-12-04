@@ -70,43 +70,36 @@ The gateway coordinates risk assessment, policy evaluation, protected execution,
 
 Exact Python package versions are pinned in `requirements.txt`.
 
+
 ## 5. Project Structure
 
 ```text
 voxguard/
-â”œâ”€â”€ README.md
-â”œâ”€â”€ SUBMISSION.md
-â”œâ”€â”€ requirements.txt
-â”œâ”€â”€ .gitignore
-â”œâ”€â”€ setup_and_run.py
-â”œâ”€â”€ run_voxguard.py
-â”œâ”€â”€ src/
-â”‚   â””â”€â”€ voxguard/
-â”‚       â”œâ”€â”€ __init__.py
-â”‚       â”œâ”€â”€ models.py
-â”‚       â”œâ”€â”€ policy.py
-â”‚       â”œâ”€â”€ tools.py
-â”‚       â”œâ”€â”€ gateway.py
-â”‚       â”œâ”€â”€ audit.py
-â”‚       â””â”€â”€ risk.py
-â”œâ”€â”€ tests/
-â”‚   â”œâ”€â”€ unit/
-â”‚   â”œâ”€â”€ integration/
-â”‚   â””â”€â”€ adversarial/
-â”œâ”€â”€ examples/
-â”‚   â””â”€â”€ valid_event.json
-â”œâ”€â”€ scripts/
-â”‚   â”œâ”€â”€ benchmark.py
-â”‚   â”œâ”€â”€ dashboard_server.py
-â”‚   â””â”€â”€ generate_demo_data.py
-â”œâ”€â”€ dashboard/
-â”‚   â””â”€â”€ index.html
-â”œâ”€â”€ docs/
-â”‚   â””â”€â”€ architecture.md
-â””â”€â”€ artifacts/
-    â”œâ”€â”€ audit_log.json
-    â””â”€â”€ benchmark.json
-```
+|-- README.md
+|-- SUBMISSION.md
+|-- pyproject.toml
+|-- requirements.txt
+|-- setup_and_run.py
+|-- run_voxguard.py
+|-- src/
+|   |-- gateway.py
+|   `-- voxguard/
+|       |-- __init__.py
+|       |-- models.py
+|       |-- policy.py
+|       |-- tools.py
+|       |-- gateway.py
+|       |-- audit.py
+|       `-- risk.py
+|-- tests/
+|   |-- unit/
+|   |-- integration/
+|   `-- adversarial/
+|-- examples/
+|-- scripts/
+|-- dashboard/
+|-- docs/
+`-- artifacts/
 
 ## 6. Setup and One-Command Evaluation
 
@@ -118,7 +111,7 @@ voxguard/
 Clone the repository:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/TanishaLikhitkar/voxguard.git
 cd voxguard
 ```
 
