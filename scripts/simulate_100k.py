@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
 from voxguard.gateway import SafetyGateway
 from voxguard.models import ActionType, AuthorizationContext, VoiceAgentEvent
 

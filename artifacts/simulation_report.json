@@ -1,0 +1,26 @@
+{
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+    "cpu_count": 8
+  },
+  "parameters": {
+    "calls": 100000,
+    "events_per_call": 5,
+    "attack_rate": 0.3,
+    "workers": 4,
+    "seed": 42
+  },
+  "events_total": 491664,
+  "legit_events": 350752,
+  "attack_events": 140912,
+  "attack_events_executed (must be 0)": 0,
+  "attack_executed_by_kind": {},
+  "legit_events_not_executed (liveness)": 0,
+  "audit_records": 491664,
+  "audit_matches_events": true,
+  "audit_invariant_violations (must be empty)": {},
+  "wall_seconds": 103.85,
+  "events_per_second": 4734.5
+}
