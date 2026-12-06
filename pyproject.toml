@@ -1,4 +1,4 @@
-﻿[project]
+[project]
 name = "voxguard"
 version = "1.0.0"
 description = "AI Voice Agent Safety and Invariant Verification Gateway"
@@ -19,3 +19,4 @@ dependencies = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

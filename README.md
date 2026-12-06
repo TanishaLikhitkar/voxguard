@@ -82,8 +82,7 @@ voxguard/
 |-- setup_and_run.py
 |-- run_voxguard.py
 |-- src/
-|   |-- gateway.py
-|   `-- voxguard/
+|   |-- voxguard/
 |       |-- __init__.py
 |       |-- models.py
 |       |-- policy.py
@@ -95,11 +94,14 @@ voxguard/
 |   |-- unit/
 |   |-- integration/
 |   `-- adversarial/
+        |--test_hardening.py
 |-- examples/
 |-- scripts/
+    |--simulate_100k.py
 |-- dashboard/
 |-- docs/
 `-- artifacts/
+|--Dockerfile
 
 ## 6. Setup and One-Command Evaluation
 

@@ -136,7 +136,7 @@ ChatGPT was used as an AI development assistant for architecture discussions, im
 
 
 
-The participant ran the project locally, executed the automated tests and benchmarks, verified dashboard behavior, and reviewed the implementation and outputs.
+The participant ran the project locally, executed the automated tests and benchmarks, and reviewed the implementation and generated outputs.
 
 
 

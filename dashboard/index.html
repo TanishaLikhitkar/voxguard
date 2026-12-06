@@ -168,7 +168,7 @@ async function loadDashboard() {
             metric("High-risk events", highRisk);
 
         const bestThroughput = benchmark.length
-            ? Math.max(...benchmark.map(x => Number(x.throughput || 0)))
+            ? Math.max(...benchmark.map(x => Number(x.throughput_events_per_second || 0)))
             : 0;
         const bestP95 = benchmark.length
             ? Math.min(...benchmark.map(x => Number(x.p95_latency_ms || 0)))
@@ -200,14 +200,14 @@ async function loadDashboard() {
             }).join("")
             : '<tr><td colspan="5">No audit records available.</td></tr>';
 
-        const max = Math.max(1, ...benchmark.map(x => Number(x.throughput || 0)));
+        const max = Math.max(1, ...benchmark.map(x => Number(x.throughput_events_per_second || 0)));
         document.getElementById("benchmarkChart").innerHTML = benchmark.length
             ? benchmark.map(x => {
-                const width = Number(x.throughput || 0) / max * 100;
+                const width = Number(x.throughput_events_per_second || 0) / max * 100;
                 return `<div class="bar-row">
                     <span>${x.workers} worker(s)</span>
                     <div class="bar-bg"><div class="bar" style="width:${width}%"></div></div>
-                    <span>${Number(x.throughput || 0).toFixed(0)} events/s</span>
+                    <span>${Number(x.throughput_events_per_second || 0).toFixed(0)} events/s</span>
                 </div>`;
             }).join("")
             : "No benchmark results available. Run the benchmark script first.";

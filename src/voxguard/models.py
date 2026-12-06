@@ -1,10 +1,9 @@
-
 from datetime import datetime
 from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StrictBool
 
 
 class ActionType(str, Enum):
@@ -23,8 +22,8 @@ class AuthorizationContext(BaseModel):
     )
 
     user_id: str = Field(min_length=1)
-    authenticated: bool
-    user_confirmed: bool
+    authenticated: StrictBool
+    user_confirmed: StrictBool
     scopes: list[str] = Field(default_factory=list)
 
 

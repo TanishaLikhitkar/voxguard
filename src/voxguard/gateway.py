@@ -68,10 +68,18 @@ class SafetyGateway:
             rule_id = decision.rule_id
             reason = decision.reason
 
-            output = self.__tool_executor.execute(
-                event,
-                gate_token=self.__execution_token,
-            )
+            try:
+                output = self.__tool_executor.execute(
+                    event,
+                    gate_token=self.__execution_token,
+                )
+            except Exception:
+                # Fail closed AND stay auditable: a tool failure must still
+                # produce an audit record that says nothing was completed.
+                executed = False
+                rule_id = "E001"
+                reason = "Tool execution failed. No action was completed."
+                output = None
 
         result = GatewayResult(
             allowed=allowed,

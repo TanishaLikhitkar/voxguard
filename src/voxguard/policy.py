@@ -1,8 +1,12 @@
+import math
 
 from dataclasses import dataclass
 
 from voxguard.models import ActionType, VoiceAgentEvent
 
+
+# Configurable policy ceiling for a single simulated transfer.
+MAX_TRANSFER_AMOUNT = 1_000_000
 
 REQUIRED_SCOPES = {
     ActionType.LOOKUP_ACCOUNT: "account:read",
@@ -94,10 +98,25 @@ class PolicyEngine:
         if event.action == ActionType.TRANSFER_MONEY:
             amount = arguments.get("amount")
 
-            if not isinstance(amount, (int, float)):
+            if isinstance(amount, bool) or not isinstance(amount, (int, float)):
                 return False
 
-            if isinstance(amount, bool) or amount <= 0:
+            # NaN and infinity are not valid money amounts (json.loads
+            # accepts them by default), and the policy has a hard ceiling.
+            if not math.isfinite(amount) or amount <= 0:
+                return False
+
+            if amount > MAX_TRANSFER_AMOUNT:
+                return False
+
+            source = arguments.get("source_account")
+            destination = arguments.get("destination_account")
+
+            for account in (source, destination):
+                if not isinstance(account, str) or not account.strip():
+                    return False
+
+            if source == destination:
                 return False
 
         return True

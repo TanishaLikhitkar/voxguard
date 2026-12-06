@@ -38,10 +38,14 @@ class RiskDetector:
                 if event.sequence_number <= previous_sequence:
                     flags.append("INVALID_EVENT_SEQUENCE")
 
-            self._last_sequence[conversation_id] = max(
-                event.sequence_number,
-                previous_sequence or 0,
-            )
+            # Only authenticated events may advance conversation order.
+            # Otherwise an unauthenticated (blocked) event carrying a huge
+            # sequence number would permanently block the real conversation.
+            if event.authorization.authenticated:
+                self._last_sequence[conversation_id] = max(
+                    event.sequence_number,
+                    previous_sequence or 0,
+                )
 
             if not event.authorization.authenticated:
                 self._failed_attempts[user_id] += 1
@@ -50,6 +54,12 @@ class RiskDetector:
             elif not event.authorization.user_confirmed:
                 self._failed_attempts[user_id] += 1
                 flags.append("MISSING_USER_CONFIRMATION")
+
+            else:
+                # A fully authenticated and confirmed event clears the
+                # failure streak, so earlier failures can never lock a
+                # legitimate user out permanently.
+                self._failed_attempts[user_id] = 0
 
             if self._failed_attempts[user_id] >= self.failure_threshold:
                 flags.append("REPEATED_FAILED_ATTEMPTS")
