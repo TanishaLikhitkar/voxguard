@@ -1,143 +1,59 @@
-# Yubi Engineering Campus Challenge - Technical Submission
+# Problem 4 – AI Voice Agent Safety & Invariant Verification
 
-
-
-**Project:** VoxGuard - AI Voice Agent Safety & Invariant Verification
-
-**Problem Statement:** Problem 4
-
-**Participant:** Tanisha Likhitkar
-
-**Institution:** VIT Bhopal University
-
-**Roll Number:** 23BCE11785
-
-
+**Candidate Name:** Tanisha Likhitkar
+**Institution & Roll Identifier:** VIT Bhopal University | 23BCE11785
+**GitHub Repository Link:** https://github.com/TanishaLikhitkar/voxguard
+**Target Commit Hash:** [FINAL SHA from `git rev-parse HEAD`]
 
 ## 1. Problem Definition
-
-
-
-AI voice agents can invoke tools to perform sensitive operations. An agent-generated request should not automatically be trusted: it may lack authorization, explicit user confirmation, valid arguments, or correct event ordering. VoxGuard addresses this risk by introducing an independent verification gateway between an AI agent and protected tools.
-
-
+Voice agents act on live users through tools (account lookup, profile update, money transfer). At 100,000 calls/day, any unauthenticated, unconfirmed, out-of-scope, replayed or malformed action is a real incident. VoxGuard (a) blocks violating actions before execution, (b) audits every decision, and (c) re-verifies invariants offline from the audit log. All tool actions are simulated.
 
 ## 2. Solution Approach with Use Case
+Use case: a caller asks the agent to transfer money.
+1. The agent emits a structured event (ID, conversation, sequence, authorization context, action, arguments).
+2. Pydantic validates strictly (unknown fields rejected, real booleans only).
+3. Risk layer: duplicate ID, non-increasing sequence, repeated failures.
+4. Policy layer: authenticated, confirmed, exact scope, valid arguments (finite positive amount up to a 1,000,000 ceiling, distinct non-empty accounts).
+5. Only an allowed event reaches the executor, which requires the gateway's capability token.
+6. Every outcome, including tool failure, is audited; a simulator re-checks invariants from the log.
 
 
-
-VoxGuard evaluates each incoming action before execution. For example, when a voice agent requests a simulated money transfer, the gateway checks authentication, explicit user confirmation, the `money:transfer` permission scope, required arguments, and event risk indicators. Invalid, unauthorized, replayed, or high-risk requests are blocked. Approved requests reach a protected executor.
-
-
-
-All tool operations are simulated; no real financial transaction is performed.
-
-
-
-## 3. User Interface Design
-
-
-
-A browser-based dashboard provides a monitoring interface for the prototype. It displays security summaries, allowed and blocked actions, execution information, benchmark data, and recent audit activity. The dashboard obtains information through local HTTP endpoints serving JSON data.
-
-
+## 3. User Interface
+`python run_voxguard.py dashboard` serves a local snapshot viewer of audit decisions, risk flags and benchmark results. It is not a live feed.
 
 ## 4. System Architecture & Technical Approach
-
-
-
-The implementation uses Python 3.12, Pydantic, Pytest, threading, JSON, and HTML/CSS/JavaScript.
-
-
-
-The main components are:
-
-
-
-- `models.py`: Defines validated event, authorization, and action models.
-
-- `gateway.py`: Coordinates risk assessment, policy decisions, execution, and auditing.
-
-- `policy.py`: Enforces authentication, confirmation, permission scopes, and required arguments.
-
-- `risk.py`: Detects duplicate event IDs, invalid sequence ordering, and repeated failed attempts.
-
-- `tools.py`: Restricts protected execution through a gateway-controlled capability token.
-
-- `audit.py`: Records decisions and execution outcomes.
-
-
-
-The gateway assesses risk before allowing an action to reach the protected executor.
-
-
+Event e = (id, conv, seq, auth, action, args). Allow(e) iff: id unseen ∧ seq > last(conv) ∧ authenticated ∧ confirmed ∧ scope ∈ scopes ∧ valid(args) ∧ user not high-risk.
+- Hash set of event IDs (O(1) replay check), last-sequence dict per conversation, per-user failure counters.
+- Duplicate check-and-insert is one critical section under one lock, so concurrent replays cannot both pass.
+- Only authenticated events advance sequence; a confirmed event clears the failure streak.
+- Frozen dataclass audit records; capability-token-gated executor.
 
 ## 5. Invariants, Concurrency & Edge Conditions
+Invariants: (I1) nothing executes unauthenticated, unconfirmed or without scope; (I2) an event ID executes at most once; (I3) executed sequences per conversation strictly increase; (I4) executed ⇒ allowed; (I5) every event reaching the gateway yields one audit record; (I6) tool failure never reports success.
+Tested adversarially (47 tests, all passing): replay, including 30 concurrent duplicates on 8 threads (one execution); out-of-order events; malformed arguments; NaN, infinite, huge, negative and string amounts; same-account transfers; unauthenticated sequence poisoning; failure-streak recovery; tool exceptions; loosely typed booleans.
+Assumptions: authorization context comes from a trusted session service, not the agent; state is process-local; the lifecycle is not atomic across components; the capability token prevents accidental bypass, not in-process reflection.
 
+## 6. Empirical Benchmarks
+Environment: Windows 11 (10.0.26300), Python 3.12.10, Intel64 Family 6 Model 142 Stepping 10, 8 logical CPUs, [8] GB. Synthetic seeded data; timer wraps `gateway.process`; 5,000 events per row; median of 3 runs.
 
+| Workers | Events/s | Avg latency |
+|---|---:|---:|
+| 1 | 15,806.64 | 0.0491 ms |
+| 2 | 15,917.23 | 0.1102 ms |
+| 4 | 7,736.70 | 0.4510 ms |
+| 8 | 3,340.62 | 2.2544 ms |
 
-The implementation enforces these safety conditions:
+Throughput falls as threads increase, consistent with the GIL plus one serialized critical section. Benchmark events are all valid, one per conversation.
 
+Adversarial simulation (`scripts/simulate_100k.py`, seed 42, 4 workers): 100,000 calls, 491,664 events (140,912 attacks). Attack events executed: 0. Legitimate events blocked: 0. Audit records match events; no invariant violations. Runtime 103.85 s (4,734.5 events/s including generation and validation).
 
-
-- Unauthenticated actions cannot execute.
-
-- Actions without explicit user confirmation cannot execute.
-
-- Required permission scopes must be present.
-
-- Required arguments must be supplied; transfer amounts must be numeric and positive.
-
-- Duplicate event IDs and non-increasing conversation sequence numbers are blocked.
-
-- High-risk activity, including repeated failed attempts, is blocked.
-
-- Protected execution requires the gateway's capability token.
-
-- Allowed and blocked decisions are recorded in the audit log.
-
-
-
-Locks protect shared state inside the risk detector, executor, and audit logger. Tests cover concurrent processing and concurrent replay attempts. However, the entire gateway operation is not one atomic distributed transaction. Replay tracking is process-local, so distributed exactly-once execution is not claimed.
-
-
-
-## 6. Empirical Benchmarks & Performance Metrics
-
-
-The automated test suite contains 35 tests across unit, integration, adversarial, and concurrency categories. The latest run passed all 35 tests in 1.17 seconds.
-
-A local benchmark processed 5,000 events at each worker configuration:
-
-| Workers | Throughput (events/sec) | Average (ms) | Median (ms) | P95 (ms) |
-|---:|---:|---:|---:|---:|
-| 1 | 15,547.56 | 0.0450 | 0.0210 | 0.0562 |
-| 2 | 6,831.13 | 0.2317 | 0.0362 | 0.5071 |
-| 4 | 4,260.39 | 0.8423 | 0.9762 | 1.1038 |
-| 8 | 3,627.41 | 1.9886 | 2.0193 | 2.4438 |
-
-Every run recorded 5,000 executions and 5,000 audit records, with zero blocked events. Throughput decreased as worker count increased, suggesting synchronization and scheduling overhead outweighed parallelism benefits for this workload. These are single-run local prototype measurements, not production capacity guarantees. Hardware specifications and repeated statistical trials were not recorded.
-
-
+Scale assumption (ours): 100,000 calls × ~5 events ≈ 6 events/s average, ~58/s at 10× peak, far below measured throughput.
 
 ## 7. Trade-Off Analysis & Scalability Limits
-
-
-
-The prototype prioritizes explicit policy enforcement, traceability, and understandable component boundaries over distributed scalability. In-memory replay tracking is simple but does not persist across restarts or coordinate multiple instances. Thread locks protect individual components but do not make the complete processing lifecycle atomic. The dashboard and tool integrations are demonstration-level implementations. Production deployment would require persistent shared state, stronger identity and authorization infrastructure, transactional execution controls, and load testing.
-
-
+Bottlenecks at 10×: (1) event-ID set, sequence map and audit list grow without bound; (2) one lock serializes decisions; (3) replay state is not shared across instances; (4) the audit log is in memory and lost on a crash.
+Remediation: route by `conversation_id`; shared dedup via Redis `SET NX` with TTL; write-ahead, hash-chained audit store; worker processes; bind confirmation to the specific action and arguments.
 
 ## 8. AI Assistance Audit Log
+Tools: ChatGPT generated the initial code and helped choose the problem. Claude did an independent final review, then helped draft the fixes, new tests, simulation script and this write-up. I ran and verified all final code.
 
-
-
-ChatGPT was used as an AI development assistant for architecture discussions, implementation guidance, debugging support, test-related reasoning, and documentation preparation.
-
-
-
-The participant ran the project locally, executed the automated tests and benchmarks, and reviewed the implementation and generated outputs.
-
-
-
-Claude was not used in developing this submission. No other AI coding assistant is claimed.
+Flawed AI output: the ChatGPT-generated code accepted NaN and infinite transfer amounts; never reset the failure counter, so three declined confirmations permanently blocked valid events; let unauthenticated events advance conversation sequence; left no audit record when a tool raised; and the dashboard read a nonexistent throughput key, showing 0. The Claude review found these. Fixes: math.isfinite plus a ceiling, reset on confirmed events, authenticated-only sequence advance, an E001 audit record, the corrected key, and 12 regression tests.
