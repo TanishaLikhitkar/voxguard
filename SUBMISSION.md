@@ -3,7 +3,7 @@
 **Candidate Name:** Tanisha Likhitkar
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCE11785
 **GitHub Repository Link:** https://github.com/TanishaLikhitkar/voxguard
-**Target Commit Hash:** [FINAL SHA from `git rev-parse HEAD`]
+**Target Commit Hash:** ad49e9bc7a730647a0451ea6ea655a89c5bd07dd
 
 ## 1. Problem Definition
 Voice agents act on live users through tools (account lookup, profile update, money transfer). At 100,000 calls/day, any unauthenticated, unconfirmed, out-of-scope, replayed or malformed action is a real incident. VoxGuard (a) blocks violating actions before execution, (b) audits every decision, and (c) re-verifies invariants offline from the audit log. All tool actions are simulated.
